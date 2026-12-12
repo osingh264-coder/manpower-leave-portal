@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manpower Leave &amp; Attendance Portal (मैनपावर उपस्थिति एवं छुट्टी पोर्टल)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>Manpower Leave &amp; Attendance (उपस्थिति व छुट्टी पोर्टल)</span>
+      <span class="pill">Worker Portal (कर्मचारी)</span>
+    </div>
+    <div class="user-bar" id="topUserBar"></div>
+  </header>
+
+  <!-- LOGIN VIEW -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <h2 style="margin:0 0 6px;">Portal Login (पोर्टल लॉगिन)</h2>
+      <p class="muted" style="margin:0 0 18px;">
+        अपनी Login ID और Password डालें।
+      </p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginId">Login ID (लॉगिन आईडी)</label>
+          <input type="text" id="loginId" placeholder="जैसे: W001 या admin" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">Password (पासवर्ड)</label>
+          <input type="password" id="loginPass" placeholder="Password डालें" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+          Login (लॉगिन करें)
+        </button>
+        <div id="loginMsg" class="alert alert-err hidden"></div>
+      </form>
+      <div class="muted" style="margin-top:16px;font-size:12px;">
+        <strong>Demo Login (डेमो लॉगिन):</strong><br/>
+        Admin: <code>admin</code> / Password: <code>password123</code><br/>
+        Worker: <code>W001</code>, <code>W002</code>, <code>W003</code> / Password: <code>123</code>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKER DASHBOARD VIEW -->
+  <main id="workerView" class="container hidden">
+    <div class="rule-strip">
+      <strong>Leave Rules (छुट्टी के नियम):</strong> National Holidays (राष्ट्रीय अवकाश): 4 Fixed (26 Jan, 01 May, 15 Aug, 02 Oct) &bull;
+      <strong>PL/EL (अर्जित छुट्टी):</strong> 1 per 20 days (Max 15/yr) &bull;
+      <strong>CL (आकस्मिक छुट्टी):</strong> 1 per 35 days (Max 7/yr) &bull;
+      <strong>FL (उत्सव छुट्टी):</strong> 1 per 60 days (Max 4/yr)
+    </div>
+
+    <!-- Balance Summary Card -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="wGreeting">Welcome (स्वागत है)</h2>
+          <div class="muted" id="wMeta"></div>
+        </div>
+        <span class="badge b-Present" id="wPresentBadge">Total Present: 0 Days</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">PL / EL Balance (अर्जित छुट्टी)</div>
+          <div class="kpi-val" id="balPL">0</div>
+          <div class="kpi-sub" id="subPL"></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">CL Balance (आकस्मिक छुट्टी)</div>
+          <div class="kpi-val" id="balCL">0</div>
+          <div class="kpi-sub" id="subCL"></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Festival Leave / FL (उत्सव छुट्टी)</div>
+          <div class="kpi-val" id="balFL">0</div>
+          <div class="kpi-sub" id="subFL"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Same-Day Attendance, Shift & Remarks / Job Location Card -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Today's Attendance, Shift &amp; Job Location (आज की हाजिरी)</h2>
+          <div class="muted">
+            केवल <strong>आज की तारीख (Same Day / Present Day)</strong> की ही हाजिरी भर सकते हैं। Backdate का विकल्प बंद है।
+          </div>
+        </div>
+        <span class="badge b-Leave" id="todayAttStatus">आज की स्थिति जांची जा रही है...</span>
+      </div>
+
+      <form id="presentForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="pDate">Today's Date (आज की तारीख - Locked)</label>
+            <input type="date" id="pDate" readonly required />
+          </div>
+          <div class="field">
+            <label for="pStatus">Attendance (उपस्थिति चुनें)</label>
+            <select id="pStatus" required>
+              <option value="P">Present (उपस्थित)</option>
+              <option value="A">Absent (अनुपस्थित)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pShift">Duty Shift (ड्यूटी शिफ्ट)</label>
+            <select id="pShift" required>
+              <option value="Shift A (शिफ्ट A)">Shift A (शिफ्ट A)</option>
+              <option value="Shift B (शिफ्ट B)">Shift B (शिफ्ट B)</option>
+              <option value="Shift C (शिफ्ट C)">Shift C (शिफ्ट C)</option>
+              <option value="General Shift (सामान्य शिफ्ट)">General Shift (सामान्य शिफ्ट)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pRemark">Remarks / Job Location (रिमार्क्स / कार्य स्थल)</label>
+            <input type="text" id="pRemark" placeholder="जैसे: Gate-2 / Site-A / Wiring" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success">
+          Submit Today's Attendance (आज की हाजिरी जमा करें)
+        </button>
+        <div id="presentMsg" class="alert hidden"></div>
+      </form>
+
+      <div style="margin-top:16px;">
+        <strong>My Attendance, Shift &amp; Job Location Log (मेरा हाजिरी विवरण):</strong>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (तारीख)</th>
+                <th>Status (स्थिति)</th>
+                <th>Shift (शिफ्ट)</th>
+                <th>Remarks / Job Location (कार्य स्थल)</th>
+                <th>Time (समय)</th>
+              </tr>
+            </thead>
+            <tbody id="myAttLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leave Apply & Unavailability Plan -->
+    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Apply Leave (छुट्टी के लिए आवेदन - CL / PL / FL)</h2>
+        <form id="leaveApplyForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="lType">Leave Type (छुट्टी का प्रकार)</label>
+              <select id="lType" required>
+                <option value="CL">Casual Leave - CL (आकस्मिक छुट्टी)</option>
+                <option value="PL">Privilege / Earned Leave - PL/EL (अर्जित छुट्टी)</option>
+                <option value="FL">Festival Leave - FL (उत्सव छुट्टी)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="lDays">Days (छुट्टी के दिन)</label>
+              <input type="number" id="lDays" min="0.5" step="0.5" value="1" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="lFrom">From Date (कब से)</label>
+              <input type="date" id="lFrom" required />
+            </div>
+            <div class="field">
+              <label for="lTo">To Date (कब तक)</label>
+              <input type="date" id="lTo" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="lReason">Reason (छुट्टी का कारण)</label>
+            <input type="text" id="lReason" placeholder="छुट्टी लेने का कारण लिखें" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+            Submit Leave Request (छुट्टी आवेदन भेजें)
+          </button>
+          <div id="leaveMsg" class="alert hidden"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:6px;">Unavailability Plan (अनुपलब्धता / काम प्लानिंग)</h2>
+        <p class="muted" style="margin:0 0 12px;">
+          यदि आप किसी तारीख से किसी तारीख तक उपलब्ध नहीं रहेंगे, तो पहले से सूचना दें ताकि Admin काम plan कर सकें।
+        </p>
+        <form id="planForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="pFrom">Not Available From (कब से नहीं रहेंगे)</label>
+              <input type="date" id="pFrom" required />
+            </div>
+            <div class="field">
+              <label for="pTo">Not Available To (कब तक नहीं रहेंगे)</label>
+              <input type="date" id="pTo" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pNote">Work Handover / Planning Note (काम की जानकारी)</label>
+            <textarea id="pNote" rows="2" placeholder="कौन सा काम किसको सौंपा गया है या क्या स्थिति है..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-info" style="width:100%;justify-content:center;">
+            Submit Absence Plan (योजना भेजें)
+          </button>
+          <div id="planMsg" class="alert hidden"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- My Leave Applications -->
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:12px;">My Leave Applications (मेरे छुट्टी आवेदन)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Type (प्रकार)</th>
+              <th>From (कब से)</th>
+              <th>To (कब तक)</th>
+              <th>Days (दिन)</th>
+              <th>Reason (कारण)</th>
+              <th>Status (स्थिति)</th>
+            </tr>
+          </thead>
+          <tbody id="myLeavesBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- My Unavailability Plans -->
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:12px;">My Unavailability Plans (मेरी अनुपलब्धता योजनाएं)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>From (कब से)</th>
+              <th>To (कब तक)</th>
+              <th>Days (दिन)</th>
+              <th>Handover / Plan Note (नोट)</th>
+              <th>Admin Status (स्थिति)</th>
+            </tr>
+          </thead>
+          <tbody id="myPlansBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const sess = getSession();
+    const topUserBar = document.getElementById("topUserBar");
+    const loginView = document.getElementById("loginView");
+    const workerView = document.getElementById("workerView");
+
+    if (sess && sess.role === "admin") {
+      window.location.href = "admin.html";
+    }
+
+    if (sess && sess.role === "worker") {
+      loginView.classList.add("hidden");
+      workerView.classList.remove("hidden");
+      topUserBar.innerHTML = `
+        <span><strong>${sess.name}</strong> (${sess.userId})</span>
+        <button class="btn btn-ghost btn-sm" onclick="logoutUser()">Logout (लॉगआउट)</button>
+      `;
+
+      const todayStr = getTodayDateStr();
+      const pDateEl = document.getElementById("pDate");
+      pDateEl.value = todayStr;
+      pDateEl.min = todayStr;
+      pDateEl.max = todayStr;
+
+      renderWorkerDashboard(sess.userId);
+    } else {
+      topUserBar.innerHTML = `<span class="muted" style="color:#cbd5e1;">Not Logged In (लॉगिन नहीं है)</span>`;
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("loginId").value;
+      const pass = document.getElementById("loginPass").value;
+      const res = loginUser(id, pass);
+      const msgEl = document.getElementById("loginMsg");
+      if (!res.ok) {
+        msgEl.textContent = res.message;
+        msgEl.classList.remove("hidden");
+        return;
+      }
+      if (res.session.role === "admin") {
+        window.location.href = "admin.html";
+      } else {
+        window.location.reload();
+      }
+    });
+
+    function renderWorkerDashboard(workerId) {
+      const workers = getWorkers();
+      const w = workers.find((x) => x.id === workerId);
+      if (!w) return logoutUser();
+
+      const s = calculateWorkerLeave(w);
+      document.getElementById("wGreeting").textContent = `${w.name} (${w.id})`;
+      document.getElementById("wMeta").textContent =
+        `Trade (कार्य): ${w.trade} | Opening Present: ${s.basePresentDays}d + Logged Present: ${s.loggedPresentDays}d`;
+      document.getElementById("wPresentBadge").textContent = `Total Present (कुल उपस्थित): ${s.totalPresent} Days`;
+
+      document.getElementById("balPL").textContent = s.balance.PL;
+      document.getElementById("subPL").textContent =
+        `Earned: ${s.earned.PL} | Adj: ${s.adj.PL} | Used: ${s.used.PL} | ` +
+        (s.nextIn.PL === 0 ? "Max Cap (15)" : `Next in ${s.nextIn.PL}d`);
+
+      document.getElementById("balCL").textContent = s.balance.CL;
+      document.getElementById("subCL").textContent =
+        `Earned: ${s.earned.CL} | Adj: ${s.adj.CL} | Used: ${s.used.CL} | ` +
+        (s.nextIn.CL === 0 ? "Max Cap (7)" : `Next in ${s.nextIn.CL}d`);
+
+      document.getElementById("balFL").textContent = s.balance.FL;
+      document.getElementById("subFL").textContent =
+        `Earned: ${s.earned.FL} | Adj: ${s.adj.FL} | Used: ${s.used.FL} | ` +
+        (s.nextIn.FL === 0 ? "Max Cap (4)" : `Next in ${s.nextIn.FL}d`);
+
+      renderMyAttendanceLog(w.id);
+      renderMyLeaves(w.id);
+      renderMyPlans(w.id);
+    }
+
+    document.getElementById("presentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const todayStr = getTodayDateStr();
+      const pDateEl = document.getElementById("pDate");
+      pDateEl.value = todayStr;
+
+      const statusVal = document.getElementById("pStatus").value;
+      const shift = document.getElementById("pShift").value;
+      const remark = document.getElementById("pRemark").value;
+      const msg = document.getElementById("presentMsg");
+
+      const res = submitWorkerTodayAttendance(sess.userId, pDateEl.value, statusVal, shift, remark);
+      msg.textContent = res.message;
+      msg.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
+
+      if (res.ok) {
+        document.getElementById("pRemark").value = "";
+        renderWorkerDashboard(sess.userId);
+      }
+    });
+
+    function formatStatusBadgeText(st) {
+      if (st === "P") return "Present (उपस्थित)";
+      if (st === "A") return "Absent (अनुपस्थित)";
+      if (st === "L") return "Leave (छुट्टी)";
+      if (st === "NH") return "Holiday (अवकाश)";
+      return st;
+    }
+
+    function formatReqStatusText(st) {
+      if (st === "Pending") return "Pending (लंबित)";
+      if (st === "Approved") return "Approved (स्वीकृत)";
+      if (st === "Rejected") return "Rejected (अस्वीकृत)";
+      if (st === "Planned") return "Planned (सूचित)";
+      if (st === "Acknowledged") return "Acknowledged (देखा गया)";
+      return st;
+    }
+
+    function renderMyAttendanceLog(workerId) {
+      const att = getAttendance();
+      const dates = Object.keys(att).sort().reverse();
+      const todayStr = getTodayDateStr();
+      const todayRec = att[todayStr] ? normalizeAttEntry(att[todayStr][workerId]) : null;
+
+      const badge = document.getElementById("todayAttStatus");
+      if (todayRec && todayRec.status === "P") {
+        badge.textContent = `आज Present (${todayRec.shift} • ${todayRec.locationRemark})`;
+        badge.className = "badge b-Present";
+      } else if (todayRec && todayRec.status === "A") {
+        badge.textContent = `आज Absent (${todayRec.locationRemark})`;
+        badge.className = "badge b-Absent";
+      } else {
+        badge.textContent = `आज की हाजिरी बाकी है (Pending)`;
+        badge.className = "badge b-Pending";
+      }
+
+      const rows = [];
+      for (const d of dates) {
+        if (att[d] && att[d][workerId]) {
+          const rec = normalizeAttEntry(att[d][workerId]);
+          rows.push({ date: d, ...rec });
+        }
+      }
+
+      const tbody = document.getElementById("myAttLogBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="muted" style="text-align:center;">कोई हाजिरी रिकॉर्ड नहीं मिला।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.slice(0, 15).map((r) => `
+        <tr>
+          <td>${r.date}</td>
+          <td><span class="badge b-${r.status === "P" ? "Present" : r.status === "A" ? "Absent" : "Leave"}">${formatStatusBadgeText(r.status)}</span></td>
+          <td><strong>${r.shift}</strong></td>
+          <td>${r.locationRemark}</td>
+          <td>${r.time || "-"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMyLeaves(workerId) {
+      const list = getLeaves().filter((l) => l.workerId === workerId).slice().reverse();
+      const tbody = document.getElementById("myLeavesBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted" style="text-align:center;">कोई छुट्टी आवेदन नहीं किया गया है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((l) => `
+        <tr>
+          <td><strong>${l.type}</strong></td>
+          <td>${l.fromDate}</td>
+          <td>${l.toDate}</td>
+          <td>${l.days}</td>
+          <td>${l.reason}</td>
+          <td><span class="badge b-${l.status}">${formatReqStatusText(l.status)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderMyPlans(workerId) {
+      const list = getPlans().filter((p) => p.workerId === workerId).slice().reverse();
+      const tbody = document.getElementById("myPlansBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="muted" style="text-align:center;">कोई अनुपलब्धता योजना दर्ज नहीं है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((p) => `
+        <tr>
+          <td>${p.fromDate}</td>
+          <td>${p.toDate}</td>
+          <td>${p.days}d</td>
+          <td>${p.workPlanNote}</td>
+          <td><span class="badge b-${p.status}">${formatReqStatusText(p.status)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("leaveApplyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("leaveMsg");
+      const workers = getWorkers();
+      const w = workers.find((x) => x.id === sess.userId);
+      const s = calculateWorkerLeave(w);
+
+      const type = document.getElementById("lType").value;
+      const days = Number(document.getElementById("lDays").value);
+      const fromDate = document.getElementById("lFrom").value;
+      const toDate = document.getElementById("lTo").value;
+      const reason = document.getElementById("lReason").value.trim();
+
+      if (toDate < fromDate) {
+        msg.textContent = "To Date (कब तक), From Date (कब से) से पहले नहीं हो सकती।";
+        msg.className = "alert alert-err";
+        return;
+      }
+      if (days <= 0 || days > s.balance[type]) {
+        msg.textContent = `पर्याप्त ${type} बैलेंस नहीं है! Available: ${s.balance[type]}, Requested: ${days}।`;
+        msg.className = "alert alert-err";
+        return;
+      }
+
+      const leaves = getLeaves();
+      leaves.push({
+        id: "LV" + Date.now(),
+        workerId: w.id,
+        workerName: w.name,
+        type,
+        fromDate,
+        toDate,
+        days,
+        reason,
+        status: "Pending",
+        createdAt: getTodayDateStr()
+      });
+      saveLeaves(leaves);
+
+      e.target.reset();
+      document.getElementById("lDays").value = "1";
+      msg.textContent = "छुट्टी आवेदन भेज दिया गया है। Admin की स्वीकृति के बाद बैलेंस घटेगा।";
+      msg.className = "alert alert-ok";
+      renderMyLeaves(w.id);
+    });
+
+    document.getElementById("planForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("planMsg");
+      const fromDate = document.getElementById("pFrom").value;
+      const toDate = document.getElementById("pTo").value;
+      const note = document.getElementById("pNote").value.trim();
+      const spanDays = calcDaysBetween(fromDate, toDate);
+
+      if (spanDays <= 0) {
+        msg.textContent = "कृपया सही From Date और To Date चुनें।";
+        msg.className = "alert alert-err";
+        return;
+      }
+
+      const plans = getPlans();
+      plans.push({
+        id: "PL" + Date.now(),
+        workerId: sess.userId,
+        workerName: sess.name,
+        fromDate,
+        toDate,
+        days: spanDays,
+        workPlanNote: note,
+        status: "Planned",
+        createdAt: getTodayDateStr()
+      });
+      savePlans(plans);
+
+      e.target.reset();
+      msg.textContent = "अनुपलब्धता योजना सेव हो गई है ताकि Admin काम की योजना बना सकें।";
+      msg.className = "alert alert-ok";
+      renderMyPlans(sess.userId);
+    });
+  </script>
+</body>
+</html>

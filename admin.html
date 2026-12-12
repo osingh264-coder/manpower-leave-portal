@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Manpower Leave &amp; Attendance (एडमिन पैनल)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>Admin Control Center (एडमिन पैनल)</span>
+      <span class="pill">Leave &bull; Attendance &bull; Planning</span>
+    </div>
+    <div class="user-bar" id="adminTopBar"></div>
+  </header>
+
+  <main class="container">
+    <div class="rule-strip">
+      <strong>Leave Rules (छुट्टी नियम):</strong> NH: 4 Fixed (26 Jan, 01 May, 15 Aug, 02 Oct) &bull;
+      <strong>PL/EL:</strong> 1 per 20d (Max 15/yr) &bull;
+      <strong>CL:</strong> 1 per 35d (Max 7/yr) &bull;
+      <strong>FL:</strong> 1 per 60d (Max 4/yr)
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tabLeaves">Leave &amp; Job Plans (छुट्टी व प्लान)</button>
+      <button class="tab-btn" data-tab="tabManpower">Register Manpower &amp; IDs (कर्मचारी ID)</button>
+      <button class="tab-btn" data-tab="tabDateAtt">Date-Wise Present &amp; Shift (दिनांकवार हाजिरी)</button>
+      <button class="tab-btn" data-tab="tabMonthly">Monthly Submit (मासिक रिकॉर्ड)</button>
+      <button class="tab-btn" data-tab="tabBalances">All Leave Balances (सभी छुट्टी बैलेंस)</button>
+    </div>
+
+    <!-- TAB 1: LEAVES & UNAVAILABILITY PLANS -->
+    <section id="tabLeaves" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Leave Requests (छुट्टी आवेदन — CL / PL / FL)</h2>
+          <span class="muted">Approve करने पर कर्मचारी का बैलेंस अपने आप कम हो जाएगा</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Worker (कर्मचारी)</th>
+                <th>Type (प्रकार)</th>
+                <th>From (कब से)</th>
+                <th>To (कब तक)</th>
+                <th>Days (दिन)</th>
+                <th>Reason (कारण)</th>
+                <th>Status (स्थिति)</th>
+                <th>Action (कार्रवाई)</th>
+              </tr>
+            </thead>
+            <tbody id="adminLeavesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Manpower Unavailability Plans (काम प्लानिंग / अनुपलब्धता)</h2>
+          <span class="muted">कौन कब नहीं रहेगा — काम और शिफ्ट प्लान करने के लिए</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Worker (कर्मचारी)</th>
+                <th>From (कब से)</th>
+                <th>To (कब तक)</th>
+                <th>Days (दिन)</th>
+                <th>Work Handover / Plan (नोट)</th>
+                <th>Status (स्थिति)</th>
+                <th>Action (कार्रवाई)</th>
+              </tr>
+            </thead>
+            <tbody id="adminPlansBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REGISTER MANPOWER & CREATE ID/PASSWORD -->
+    <section id="tabManpower" class="tab-panel hidden">
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Register Manpower &amp; Generate Login ID (नया कर्मचारी जोड़ें)</h2>
+        <form id="registerWorkerForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="regId">Login ID (लॉगिन आईडी जैसे W004)</label>
+              <input type="text" id="regId" placeholder="W004" required />
+            </div>
+            <div class="field">
+              <label for="regPass">Password (पासवर्ड)</label>
+              <input type="text" id="regPass" placeholder="जैसे: pass@123" required />
+            </div>
+            <div class="field">
+              <label for="regName">Full Name (पूरा नाम)</label>
+              <input type="text" id="regName" placeholder="कर्मचारी का नाम" required />
+            </div>
+            <div class="field">
+              <label for="regTrade">Trade / Role (कार्य / पद)</label>
+              <input type="text" id="regTrade" placeholder="Technician / Helper / etc." required />
+            </div>
+            <div class="field">
+              <label for="regBaseDays">Opening Present Days (पिछले उपस्थित दिन)</label>
+              <input type="number" id="regBaseDays" min="0" value="0" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Create ID &amp; Add Worker (ID बनाएं व जोड़ें)</button>
+          <div id="regMsg" class="alert hidden"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Registered Manpower (पंजीकृत कर्मचारी व Manual Leave Adjust)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Login ID</th>
+                <th>Password</th>
+                <th>Name &amp; Trade (नाम व कार्य)</th>
+                <th>Opening Days</th>
+                <th>Manual Adj (PL / CL / FL)</th>
+                <th>Save</th>
+              </tr>
+            </thead>
+            <tbody id="manpowerManageBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DATE-WISE PRESENT CHECK, SHIFT & REMARKS/LOCATION -->
+    <section id="tabDateAtt" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Date-Wise Present, Shift &amp; Job Location (दिनांकवार उपस्थिति)</h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input type="date" id="attDatePicker" style="width:auto;" />
+            <button class="btn btn-success btn-sm" onclick="markAllPresentOnDate()">Mark All Present (सभी उपस्थित)</button>
+            <button class="btn btn-primary btn-sm" onclick="saveDateAttendance()">Save Changes (सेव करें)</button>
+          </div>
+        </div>
+
+        <div id="dateHolidayBanner" class="alert alert-info hidden"></div>
+
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi-box">
+            <div class="kpi-label">Present on Date (उपस्थित)</div>
+            <div class="kpi-val" id="cntPresent">0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Absent on Date (अनुपस्थित)</div>
+            <div class="kpi-val" id="cntAbsent">0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Leave / NH (छुट्टी / अवकाश)</div>
+            <div class="kpi-val" id="cntOther">0</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <strong>Present Manpower Summary (उपस्थित कर्मचारी, शिफ्ट व कार्य स्थल):</strong>
+          <span id="presentNamesList" class="muted">None (कोई नहीं)</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name (नाम)</th>
+                <th>Status (स्थिति)</th>
+                <th>Duty Shift (शिफ्ट)</th>
+                <th>Remarks / Job Location (कार्य स्थल)</th>
+                <th>Source (स्रोत)</th>
+              </tr>
+            </thead>
+            <tbody id="dateAttBody"></tbody>
+          </table>
+        </div>
+        <div id="attSaveMsg" class="alert alert-ok hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MONTHLY RECORD SUBMISSION -->
+    <section id="tabMonthly" class="tab-panel hidden">
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Monthly Attendance Record Submission (मासिक रिकॉर्ड जमा करें)</h2>
+        <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px;">
+          <div class="field" style="margin:0;">
+            <label for="monthPicker">Select Month (महीना चुनें)</label>
+            <input type="month" id="monthPicker" />
+          </div>
+          <button class="btn btn-primary" onclick="submitMonthlyRecord()">Submit Monthly Record (मासिक रिकॉर्ड भेजें)</button>
+        </div>
+        <div id="monthMsg" class="alert hidden"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name (नाम)</th>
+                <th>Present (माह में उपस्थित)</th>
+                <th>Absent (अनुपस्थित)</th>
+                <th>Leave (छुट्टी)</th>
+                <th>Total Present (कुल उपस्थित दिन)</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyPreviewBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Submitted Monthly Records (जमा किए गए मासिक रिकॉर्ड)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Month (महीना)</th>
+                <th>Submitted On (जमा तिथि)</th>
+                <th>Manpower (कर्मचारी संख्या)</th>
+                <th>Total Present Days (कुल उपस्थित दिन)</th>
+              </tr>
+            </thead>
+            <tbody id="submittedMonthsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ALL LEAVE BALANCES OVERVIEW -->
+    <section id="tabBalances" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">All Leave Balances (सभी कर्मचारियों का छुट्टी बैलेंस)</h2>
+          <span class="muted">PL: 20d=1 (max 15) &bull; CL: 35d=1 (max 7) &bull; FL: 60d=1 (max 4)</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID &amp; Name (कर्मचारी)</th>
+                <th>Total Present (कुल दिन)</th>
+                <th>Earned (अर्जित PL/CL/FL)</th>
+                <th>Adj (समायोजन)</th>
+                <th>Used (उपयोग)</th>
+                <th>Available Balance (बचा बैलेंस)</th>
+              </tr>
+            </thead>
+            <tbody id="allBalancesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const sess = getSession();
+    if (!sess || sess.role !== "admin") {
+      window.location.href = "index.html";
+    }
+
+    document.getElementById("adminTopBar").innerHTML = `
+      <span><strong>${sess.name}</strong></span>
+      <a href="index.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">Worker View (कर्मचारी व्यू)</a>
+      <button class="btn btn-danger btn-sm" onclick="logoutUser()">Logout (लॉगआउट)</button>
+    `;
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        refreshCurrentTab(btn.dataset.tab);
+      });
+    });
+
+    function refreshCurrentTab(tabId) {
+      if (tabId === "tabLeaves") { renderAdminLeaves(); renderAdminPlans(); }
+      if (tabId === "tabManpower") renderManpowerManage();
+      if (tabId === "tabDateAtt") renderDateAttendance();
+      if (tabId === "tabMonthly") { renderMonthlyPreview(); renderSubmittedMonths(); }
+      if (tabId === "tabBalances") renderAllBalances();
+    }
+
+    function formatReqStatusText(st) {
+      if (st === "Pending") return "Pending (लंबित)";
+      if (st === "Approved") return "Approved (स्वीकृत)";
+      if (st === "Rejected") return "Rejected (अस्वीकृत)";
+      if (st === "Planned") return "Planned (सूचित)";
+      if (st === "Acknowledged") return "Acknowledged (देखा गया)";
+      return st;
+    }
+
+    function renderAdminLeaves() {
+      const leaves = getLeaves().slice().reverse();
+      const tbody = document.getElementById("adminLeavesBody");
+      if (!leaves.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center;">कोई छुट्टी आवेदन नहीं है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = leaves.map((l) => `
+        <tr>
+          <td><strong>${l.workerId}</strong> - ${l.workerName}</td>
+          <td><strong>${l.type}</strong></td>
+          <td>${l.fromDate}</td>
+          <td>${l.toDate}</td>
+          <td>${l.days}</td>
+          <td>${l.reason}</td>
+          <td><span class="badge b-${l.status}">${formatReqStatusText(l.status)}</span></td>
+          <td>
+            ${l.status === "Pending"
+              ? `<button class="btn btn-success btn-sm" onclick="handleLeave('${l.id}','Approved')">Approve</button>
+                 <button class="btn btn-danger btn-sm" onclick="handleLeave('${l.id}','Rejected')">Reject</button>`
+              : `-`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function handleLeave(leaveId, decision) {
+      const leaves = getLeaves();
+      const req = leaves.find((x) => x.id === leaveId);
+      if (!req || req.status !== "Pending") return;
+
+      if (decision === "Approved") {
+        const workers = getWorkers();
+        const w = workers.find((x) => x.id === req.workerId);
+        const s = calculateWorkerLeave(w);
+        if (req.days > s.balance[req.type]) {
+          alert(`Approve नहीं हो सकता: ${w.name} के पास केवल ${s.balance[req.type]} ${req.type} बैलेंस बचा है।`);
+          return;
+        }
+        if (req.type === "PL") w.usedPL = (Number(w.usedPL) || 0) + req.days;
+        if (req.type === "CL") w.usedCL = (Number(w.usedCL) || 0) + req.days;
+        if (req.type === "FL") w.usedFL = (Number(w.usedFL) || 0) + req.days;
+        saveWorkers(workers);
+      }
+
+      req.status = decision;
+      saveLeaves(leaves);
+      renderAdminLeaves();
+    }
+
+    function renderAdminPlans() {
+      const plans = getPlans().slice().reverse();
+      const tbody = document.getElementById("adminPlansBody");
+      if (!plans.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">कोई अनुपलब्धता योजना नहीं है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = plans.map((p) => `
+        <tr>
+          <td><strong>${p.workerId}</strong> - ${p.workerName}</td>
+          <td>${p.fromDate}</td>
+          <td>${p.toDate}</td>
+          <td>${p.days}d</td>
+          <td>${p.workPlanNote}</td>
+          <td><span class="badge b-${p.status}">${formatReqStatusText(p.status)}</span></td>
+          <td>
+            ${p.status === "Planned"
+              ? `<button class="btn btn-success btn-sm" onclick="ackPlan('${p.id}')">Acknowledge</button>`
+              : `-`}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function ackPlan(planId) {
+      const plans = getPlans();
+      const p = plans.find((x) => x.id === planId);
+      if (p) {
+        p.status = "Acknowledged";
+        savePlans(plans);
+        renderAdminPlans();
+      }
+    }
+
+    document.getElementById("registerWorkerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("regMsg");
+      const id = document.getElementById("regId").value.trim();
+      const password = document.getElementById("regPass").value.trim();
+      const name = document.getElementById("regName").value.trim();
+      const trade = document.getElementById("regTrade").value.trim();
+      const basePresentDays = Math.max(0, Number(document.getElementById("regBaseDays").value) || 0);
+
+      const workers = getWorkers();
+      if (workers.some((w) => w.id.toLowerCase() === id.toLowerCase()) || id.toLowerCase() === "admin") {
+        msg.textContent = "यह Login ID पहले से मौजूद है। कृपया दूसरी ID डालें।";
+        msg.className = "alert alert-err";
+        return;
+      }
+
+      workers.push({
+        id, password, name, trade,
+        basePresentDays,
+        adjPL: 0, adjCL: 0, adjFL: 0,
+        usedPL: 0, usedCL: 0, usedFL: 0
+      });
+      saveWorkers(workers);
+      e.target.reset();
+      document.getElementById("regBaseDays").value = "0";
+      msg.textContent = `Manpower registered (कर्मचारी जुड़ा)! ID: ${id} | Password: ${password}`;
+      msg.className = "alert alert-ok";
+      renderManpowerManage();
+    });
+
+    function renderManpowerManage() {
+      const workers = getWorkers();
+      const tbody = document.getElementById("manpowerManageBody");
+      tbody.innerHTML = workers.map((w, i) => `
+        <tr>
+          <td><strong>${w.id}</strong></td>
+          <td><input type="text" id="pw_${i}" value="${w.password}" style="width:100px;" /></td>
+          <td><strong>${w.name}</strong><br><span class="muted">${w.trade}</span></td>
+          <td><input type="number" id="bd_${i}" value="${w.basePresentDays || 0}" min="0" style="width:75px;" /></td>
+          <td>
+            PL <input type="number" id="adjpl_${i}" value="${w.adjPL || 0}" step="0.5" style="width:65px;" />
+            CL <input type="number" id="adjcl_${i}" value="${w.adjCL || 0}" step="0.5" style="width:65px;" />
+            FL <input type="number" id="adjfl_${i}" value="${w.adjFL || 0}" step="0.5" style="width:65px;" />
+          </td>
+          <td><button class="btn btn-primary btn-sm" onclick="saveWorkerRow(${i})">Save</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function saveWorkerRow(i) {
+      const workers = getWorkers();
+      workers[i].password = document.getElementById(`pw_${i}`).value.trim() || workers[i].password;
+      workers[i].basePresentDays = Math.max(0, Number(document.getElementById(`bd_${i}`).value) || 0);
+      workers[i].adjPL = Number(document.getElementById(`adjpl_${i}`).value) || 0;
+      workers[i].adjCL = Number(document.getElementById(`adjcl_${i}`).value) || 0;
+      workers[i].adjFL = Number(document.getElementById(`adjfl_${i}`).value) || 0;
+      saveWorkers(workers);
+      renderManpowerManage();
+      alert(`${workers[i].name} का रिकॉर्ड अपडेट हो गया।`);
+    }
+
+    const attDatePicker = document.getElementById("attDatePicker");
+    attDatePicker.value = getTodayDateStr();
+    attDatePicker.addEventListener("change", renderDateAttendance);
+
+    function renderDateAttendance() {
+      const dateStr = attDatePicker.value;
+      const workers = getWorkers();
+      const att = getAttendance();
+      const dayMap = att[dateStr] || {};
+
+      const banner = document.getElementById("dateHolidayBanner");
+      if (isNationalHolidayDate(dateStr)) {
+        banner.textContent = "इस तारीख को Fixed National Holiday (राष्ट्रीय अवकाश) है।";
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      let pCount = 0, aCount = 0, oCount = 0;
+      const presentEntries = [];
+
+      const tbody = document.getElementById("dateAttBody");
+      tbody.innerHTML = workers.map((w) => {
+        const rec = normalizeAttEntry(dayMap[w.id]);
+        if (rec.status === "P") {
+          pCount++;
+          presentEntries.push(`${w.name} [${rec.shift} • ${rec.locationRemark}]`);
+        } else if (rec.status === "A") {
+          aCount++;
+        } else {
+          oCount++;
+        }
+
+        return `
+          <tr>
+            <td><strong>${w.id}</strong></td>
+            <td>${w.name}</td>
+            <td>
+              <select class="att-st" data-wid="${w.id}" style="width:140px;">
+                <option value="P" ${rec.status === "P" ? "selected" : ""}>Present (उपस्थित)</option>
+                <option value="A" ${rec.status === "A" ? "selected" : ""}>Absent (अनुपस्थित)</option>
+                <option value="L" ${rec.status === "L" ? "selected" : ""}>Leave (छुट्टी)</option>
+                <option value="NH" ${rec.status === "NH" ? "selected" : ""}>Holiday (अवकाश)</option>
+              </select>
+            </td>
+            <td>
+              <select class="att-sh" data-wid="${w.id}" style="width:160px;">
+                <option value="-" ${rec.shift === "-" ? "selected" : ""}>-</option>
+                <option value="Shift A (शिफ्ट A)" ${rec.shift === "Shift A (शिफ्ट A)" ? "selected" : ""}>Shift A (शिफ्ट A)</option>
+                <option value="Shift B (शिफ्ट B)" ${rec.shift === "Shift B (शिफ्ट B)" ? "selected" : ""}>Shift B (शिफ्ट B)</option>
+                <option value="Shift C (शिफ्ट C)" ${rec.shift === "Shift C (शिफ्ट C)" ? "selected" : ""}>Shift C (शिफ्ट C)</option>
+                <option value="General Shift (सामान्य शिफ्ट)" ${rec.shift === "General Shift (सामान्य शिफ्ट)" ? "selected" : ""}>General Shift (सामान्य शिफ्ट)</option>
+              </select>
+            </td>
+            <td>
+              <input type="text" class="att-rm" data-wid="${w.id}" value="${rec.locationRemark === "-" ? "" : rec.locationRemark}" placeholder="Remarks / Job Location" style="width:210px;" />
+            </td>
+            <td><span class="muted">${rec.markedBy === "worker" ? "Self (" + (rec.time || "") + ")" : "Admin"}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("cntPresent").textContent = pCount;
+      document.getElementById("cntAbsent").textContent = aCount;
+      document.getElementById("cntOther").textContent = oCount;
+      document.getElementById("presentNamesList").textContent =
+        presentEntries.length ? presentEntries.join(" | ") : "कोई उपस्थित नहीं है";
+    }
+
+    function markAllPresentOnDate() {
+      document.querySelectorAll(".att-st").forEach((sel) => (sel.value = "P"));
+      document.querySelectorAll(".att-sh").forEach((sel) => {
+        if (sel.value === "-") sel.value = "General Shift (सामान्य शिफ्ट)";
+      });
+      saveDateAttendance();
+    }
+
+    function saveDateAttendance() {
+      const dateStr = attDatePicker.value;
+      if (!dateStr) return;
+      const att = getAttendance();
+      const prevDay = att[dateStr] || {};
+      att[dateStr] = {};
+
+      document.querySelectorAll(".att-st").forEach((sel) => {
+        const wid = sel.dataset.wid;
+        const shEl = document.querySelector(`.att-sh[data-wid="${wid}"]`);
+        const rmEl = document.querySelector(`.att-rm[data-wid="${wid}"]`);
+        const prevRec = normalizeAttEntry(prevDay[wid]);
+        const remarkVal = rmEl && rmEl.value.trim() ? rmEl.value.trim() : "-";
+
+        att[dateStr][wid] = {
+          status: sel.value,
+          shift: shEl ? shEl.value : "General Shift (सामान्य शिफ्ट)",
+          locationRemark: remarkVal,
+          markedBy: "admin",
+          time: prevRec.time || new Date().toTimeString().slice(0, 5)
+        };
+      });
+
+      saveAttendance(att);
+      renderDateAttendance();
+      const msg = document.getElementById("attSaveMsg");
+      msg.textContent = `${dateStr} की हाजिरी, शिफ्ट और कार्य स्थल सेव हो गए।`;
+      msg.classList.remove("hidden");
+    }
+
+    const monthPicker = document.getElementById("monthPicker");
+    monthPicker.value = getTodayDateStr().slice(0, 7);
+    monthPicker.addEventListener("change", renderMonthlyPreview);
+
+    function renderMonthlyPreview() {
+      const ym = monthPicker.value;
+      const workers = getWorkers();
+      const att = getAttendance();
+      const datesInMonth = Object.keys(att).filter((d) => d.startsWith(ym));
+
+      const tbody = document.getElementById("monthlyPreviewBody");
+      tbody.innerHTML = workers.map((w) => {
+        let mP = 0, mA = 0, mL = 0;
+        datesInMonth.forEach((d) => {
+          const v = normalizeAttEntry(att[d][w.id]).status;
+          if (v === "P") mP++;
+          else if (v === "A") mA++;
+          else if (v === "L") mL++;
+        });
+        const s = calculateWorkerLeave(w);
+        return `
+          <tr>
+            <td><strong>${w.id}</strong></td>
+            <td>${w.name}</td>
+            <td><strong>${mP}</strong></td>
+            <td>${mA}</td>
+            <td>${mL}</td>
+            <td><strong>${s.totalPresent} Days</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function submitMonthlyRecord() {
+      const ym = monthPicker.value;
+      if (!ym) return;
+      const workers = getWorkers();
+      const att = getAttendance();
+      const datesInMonth = Object.keys(att).filter((d) => d.startsWith(ym));
+
+      let totalMonthPresent = 0;
+      workers.forEach((w) => {
+        datesInMonth.forEach((d) => {
+          if (normalizeAttEntry(att[d][w.id]).status === "P") totalMonthPresent++;
+        });
+      });
+
+      const subs = getMonthlySubs().filter((x) => x.month !== ym);
+      subs.push({
+        month: ym,
+        submittedAt: new Date().toLocaleString(),
+        manpowerCount: workers.length,
+        totalPresentDays: totalMonthPresent
+      });
+      saveMonthlySubs(subs);
+      renderSubmittedMonths();
+
+      const msg = document.getElementById("monthMsg");
+      msg.textContent = `${ym} का मासिक रिकॉर्ड (Monthly Record) जमा हो गया।`;
+      msg.className = "alert alert-ok";
+    }
+
+    function renderSubmittedMonths() {
+      const subs = getMonthlySubs().slice().reverse();
+      const tbody = document.getElementById("submittedMonthsBody");
+      if (!subs.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center;">अभी तक कोई मासिक रिकॉर्ड जमा नहीं हुआ है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = subs.map((s) => `
+        <tr>
+          <td><strong>${s.month}</strong></td>
+          <td>${s.submittedAt}</td>
+          <td>${s.manpowerCount}</td>
+          <td>${s.totalPresentDays}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAllBalances() {
+      const workers = getWorkers();
+      const tbody = document.getElementById("allBalancesBody");
+      tbody.innerHTML = workers.map((w) => {
+        const s = calculateWorkerLeave(w);
+        return `
+          <tr>
+            <td><strong>${w.id}</strong> - ${w.name}<br><span class="muted">${w.trade}</span></td>
+            <td><strong>${s.totalPresent} Days</strong></td>
+            <td>PL: ${s.earned.PL} | CL: ${s.earned.CL} | FL: ${s.earned.FL}</td>
+            <td>PL: ${s.adj.PL} | CL: ${s.adj.CL} | FL: ${s.adj.FL}</td>
+            <td>PL: ${s.used.PL} | CL: ${s.used.CL} | FL: ${s.used.FL}</td>
+            <td>
+              <span class="badge b-Present">PL: ${s.balance.PL}</span>
+              <span class="badge b-Leave">CL: ${s.balance.CL}</span>
+              <span class="badge b-Pending">FL: ${s.balance.FL}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    renderAdminLeaves();
+    renderAdminPlans();
+  </script>
+</body>
+</html>
