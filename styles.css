@@ -87,12 +87,28 @@ body {
 .btn-success { background: var(--success); color: #fff; }
 .btn-danger { background: var(--danger); color: #fff; }
 .btn-info { background: var(--info); color: #fff; }
+.btn-outline {
+  background: #fff;
+  color: var(--primary);
+  border: 1px solid #bfdbfe;
+}
 .btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
 
 /* Container & Cards */
 .container {
@@ -140,7 +156,7 @@ body {
 
 .login-card {
   width: 100%;
-  max-width: 430px;
+  max-width: 440px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -295,6 +311,14 @@ th {
   border-radius: 8px;
   font-size: 13px;
   margin-bottom: 14px;
+}
+
+.otp-box {
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 12px;
 }
 
 .hidden { display: none !important; }

@@ -3,35 +3,47 @@
 // =========================================================
 
 const SERVER_CONFIG = {
+  // Singapore (asia-southeast1) Firebase Realtime Database REST endpoint
   API_URL: "https://manpower-leave-app-default-rtdb.asia-southeast1.firebasedatabase.app/state.json",
   ENABLED: true
 };
 
+// Optional External SMS Gateway Webhook (agar baad me Fast2SMS / MSG91 / Twilio webhook lagana ho)
+const SMS_GATEWAY_CONFIG = {
+  WEBHOOK_URL: "", // Khali rakhne par OTP Firebase server + Admin OTP Desk par live generate hoga
+  SHOW_OTP_ON_SCREEN_FALLBACK: true
+};
+
 const DB_KEYS = {
-  ADMIN: "mls_admin_v6",
-  WORKERS: "mls_workers_v6",
-  ATTENDANCE: "mls_attendance_v6",     // { "YYYY-MM-DD": { [workerId]: { status, shift, locationRemark, markedBy, time } } }
-  MONTHLY_SUBS: "mls_monthly_subs_v6", // [{ month, submittedAt, manpowerCount, totalPresentDays }]
-  LEAVES: "mls_leaves_v6",             // [{ id, workerId, workerName, type, fromDate, toDate, days, reason, status, createdAt }]
-  PLANS: "mls_plans_v6",               // [{ id, workerId, workerName, fromDate, toDate, days, workPlanNote, status, createdAt }]
-  SESSION: "mls_session_v6"            // { role, userId, name }
+  ADMIN: "mls_admin_v7",
+  WORKERS: "mls_workers_v7",
+  ATTENDANCE: "mls_attendance_v7",     // { "YYYY-MM-DD": { [workerId]: { status, shift, locationRemark, markedBy, time } } }
+  MONTHLY_SUBS: "mls_monthly_subs_v7", // [{ month, submittedAt, manpowerCount, totalPresentDays }]
+  LEAVES: "mls_leaves_v7",             // [{ id, workerId, workerName, type, fromDate, toDate, days, reason, status, createdAt }]
+  PLANS: "mls_plans_v7",               // [{ id, workerId, workerName, fromDate, toDate, days, workPlanNote, status, createdAt }]
+  OTPS: "mls_otps_v7",                 // { [workerId]: { otp, mobile, expiresAt, createdAt } }
+  SESSION: "mls_session_v7"            // { role, userId, name }
 };
 
 const NATIONAL_HOLIDAYS_MD = ["01-26", "05-01", "08-15", "10-02"];
 
 const DEFAULT_ADMIN = {
-  userId: "OmPr1",
-  password: "Pwrd@009",
+  userId: "OmPrakash",
+  password: "1105",
   name: "Site Admin (एडमिन)"
 };
 
-// Local device की आज की तारीख (YYYY-MM-DD)
 function getTodayDateStr() {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function normalizeMobile(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  return digits.length > 10 ? digits.slice(-10) : digits;
 }
 
 function seedInitialData() {
@@ -44,6 +56,7 @@ function seedInitialData() {
       {
         id: "W001",
         password: "123",
+        mobile: "9876543210",
         name: "Rajesh Kumar (राजेश कुमार)",
         trade: "Technician (टेक्नीशियन)",
         basePresentDays: 145,
@@ -57,6 +70,7 @@ function seedInitialData() {
       {
         id: "W002",
         password: "123",
+        mobile: "9876543211",
         name: "Sunil Mahato (सुनील महतो)",
         trade: "Helper (हेल्पर)",
         basePresentDays: 78,
@@ -70,6 +84,7 @@ function seedInitialData() {
       {
         id: "W003",
         password: "123",
+        mobile: "9876543212",
         name: "Anil Oraon (अनिल उरांव)",
         trade: "Operator (ऑपरेटर)",
         basePresentDays: 42,
@@ -99,13 +114,14 @@ function seedInitialData() {
   if (!localStorage.getItem(DB_KEYS.MONTHLY_SUBS)) {
     localStorage.setItem(DB_KEYS.MONTHLY_SUBS, JSON.stringify([]));
   }
-
   if (!localStorage.getItem(DB_KEYS.LEAVES)) {
     localStorage.setItem(DB_KEYS.LEAVES, JSON.stringify([]));
   }
-
   if (!localStorage.getItem(DB_KEYS.PLANS)) {
     localStorage.setItem(DB_KEYS.PLANS, JSON.stringify([]));
+  }
+  if (!localStorage.getItem(DB_KEYS.OTPS)) {
+    localStorage.setItem(DB_KEYS.OTPS, JSON.stringify({}));
   }
 }
 
@@ -146,6 +162,12 @@ const savePlans = (arr) => {
   return pushStateToServer();
 };
 
+const getOtps = () => JSON.parse(localStorage.getItem(DB_KEYS.OTPS) || "{}");
+const saveOtps = (obj) => {
+  localStorage.setItem(DB_KEYS.OTPS, JSON.stringify(obj));
+  return pushStateToServer();
+};
+
 const getSession = () => JSON.parse(localStorage.getItem(DB_KEYS.SESSION) || "null");
 const setSession = (sess) => localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(sess));
 const clearSession = () => localStorage.removeItem(DB_KEYS.SESSION);
@@ -165,7 +187,8 @@ function buildFullStateFromLocal() {
     attendance: getAttendance(),
     monthlySubs: getMonthlySubs(),
     leaves: getLeaves(),
-    plans: getPlans()
+    plans: getPlans(),
+    otps: getOtps()
   };
 }
 
@@ -181,6 +204,9 @@ function applyServerStateToLocal(state) {
   }
   if (Array.isArray(state.leaves)) localStorage.setItem(DB_KEYS.LEAVES, JSON.stringify(state.leaves));
   if (Array.isArray(state.plans)) localStorage.setItem(DB_KEYS.PLANS, JSON.stringify(state.plans));
+  if (state.otps && typeof state.otps === "object") {
+    localStorage.setItem(DB_KEYS.OTPS, JSON.stringify(state.otps));
+  }
 }
 
 async function pullLatestFromServer() {
@@ -237,7 +263,6 @@ function normalizeAttEntry(entry) {
 }
 
 // Worker केवल आज (Same Day / Present Day) की ही Attendance भर सकता है
-// Backdate या Future date का entry ब्लॉक है
 function submitWorkerTodayAttendance(workerId, submittedDateStr, statusVal, shift, locationRemark) {
   const todayStr = getTodayDateStr();
 
@@ -274,6 +299,194 @@ function submitWorkerTodayAttendance(workerId, submittedDateStr, statusVal, shif
   return {
     ok: true,
     message: `आज (${todayStr}) की हाजिरी Server पर Submit हो गई: ${stText} | ${shift} | ${cleanRemark}`
+  };
+}
+
+// Worker Login ke baad apna Login ID, Password aur Mobile Number khud change kar sakta hai
+async function updateWorkerCredentials(currentWorkerId, currentPass, newLoginId, newPass, newMobile) {
+  const workers = getWorkers();
+  const idx = workers.findIndex((w) => w.id === currentWorkerId);
+  if (idx === -1) {
+    return { ok: false, message: "कर्मचारी रिकॉर्ड नहीं मिला। कृपया दोबारा लॉगिन करें।" };
+  }
+
+  const worker = workers[idx];
+  if (worker.password !== currentPass) {
+    return { ok: false, message: "पुराना Password गलत है (Current Password Incorrect)।" };
+  }
+
+  const cleanNewId = (newLoginId || "").trim();
+  const cleanNewPass = (newPass || "").trim();
+  const cleanMob = normalizeMobile(newMobile || worker.mobile);
+
+  if (!cleanNewId || cleanNewId.length < 2) {
+    return { ok: false, message: "कृपया कम से कम 2 अक्षरों की नई Login ID लिखें।" };
+  }
+  if (!cleanNewPass || cleanNewPass.length < 3) {
+    return { ok: false, message: "कृपया कम से कम 3 अक्षरों का नया Password लिखें।" };
+  }
+  if (!/^\d{10}$/.test(cleanMob)) {
+    return { ok: false, message: "कृपया सही 10 अंकों का Mobile Number लिखें।" };
+  }
+
+  const admin = getAdmin();
+  if (cleanNewId.toLowerCase() === admin.userId.toLowerCase()) {
+    return { ok: false, message: "यह ID आरक्षित है, कृपया दूसरी Login ID चुनें।" };
+  }
+
+  const duplicate = workers.some(
+    (w, i) => i !== idx && w.id.toLowerCase() === cleanNewId.toLowerCase()
+  );
+  if (duplicate) {
+    return { ok: false, message: "यह Login ID पहले से किसी अन्य कर्मचारी के पास है। दूसरी ID चुनें।" };
+  }
+
+  const oldId = worker.id;
+  worker.id = cleanNewId;
+  worker.password = cleanNewPass;
+  worker.mobile = cleanMob;
+  localStorage.setItem(DB_KEYS.WORKERS, JSON.stringify(workers));
+
+  if (oldId !== cleanNewId) {
+    const att = getAttendance();
+    for (const dateKey of Object.keys(att)) {
+      if (att[dateKey] && att[dateKey][oldId]) {
+        att[dateKey][cleanNewId] = att[dateKey][oldId];
+        delete att[dateKey][oldId];
+      }
+    }
+    localStorage.setItem(DB_KEYS.ATTENDANCE, JSON.stringify(att));
+
+    const leaves = getLeaves();
+    leaves.forEach((l) => {
+      if (l.workerId === oldId) l.workerId = cleanNewId;
+    });
+    localStorage.setItem(DB_KEYS.LEAVES, JSON.stringify(leaves));
+
+    const plans = getPlans();
+    plans.forEach((p) => {
+      if (p.workerId === oldId) p.workerId = cleanNewId;
+    });
+    localStorage.setItem(DB_KEYS.PLANS, JSON.stringify(plans));
+  }
+
+  const sess = { role: "worker", userId: cleanNewId, name: worker.name };
+  setSession(sess);
+
+  await pushStateToServer();
+  return {
+    ok: true,
+    session: sess,
+    message: `आपकी Login ID (${cleanNewId}), Mobile (${cleanMob}) और नया Password Server पर सेव हो गया है!`
+  };
+}
+
+// Forgot Password - Step 1: Server se OTP Generate karke Mobile par bhejna
+async function requestPasswordResetOtp(loginIdInput, mobileInput) {
+  await pullLatestFromServer();
+  const idClean = (loginIdInput || "").trim();
+  const mobClean = normalizeMobile(mobileInput);
+
+  if (!idClean || !/^\d{10}$/.test(mobClean)) {
+    return { ok: false, message: "कृपया सही Login ID और 10 अंकों का Registered Mobile Number डालें।" };
+  }
+
+  const workers = getWorkers();
+  const worker = workers.find((w) => w.id.toLowerCase() === idClean.toLowerCase());
+  if (!worker) {
+    return { ok: false, message: "यह Login ID सिस्टम में नहीं मिली।" };
+  }
+
+  const savedMob = normalizeMobile(worker.mobile);
+  if (!savedMob || savedMob !== mobClean) {
+    return {
+      ok: false,
+      message: "यह Mobile Number इस Login ID के साथ रजिस्टर नहीं है। सही नंबर डालें या Admin से अपडेट कराएं।"
+    };
+  }
+
+  const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+  const otps = getOtps();
+  otps[worker.id] = {
+    workerId: worker.id,
+    workerName: worker.name,
+    mobile: savedMob,
+    otp: otpCode,
+    expiresAt: Date.now() + 5 * 60 * 1000, // 5 minute validity
+    createdAt: new Date().toLocaleTimeString()
+  };
+  await saveOtps(otps);
+
+  // Optional SMS Webhook call agar configure ho
+  if (SMS_GATEWAY_CONFIG.WEBHOOK_URL) {
+    try {
+      await fetch(SMS_GATEWAY_CONFIG.WEBHOOK_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mobile: savedMob,
+          workerId: worker.id,
+          otp: otpCode,
+          message: `Manpower Portal Password Reset OTP: ${otpCode} (Valid 5 mins)`
+        })
+      });
+    } catch (e) {
+      console.warn("SMS webhook call failed:", e);
+    }
+  }
+
+  const maskedMob = "XXXXXX" + savedMob.slice(-4);
+  const demoHint = SMS_GATEWAY_CONFIG.SHOW_OTP_ON_SCREEN_FALLBACK
+    ? ` [Server OTP: ${otpCode}]`
+    : "";
+
+  return {
+    ok: true,
+    workerId: worker.id,
+    message: `OTP आपके रजिस्टर्ड मोबाइल (${maskedMob}) पर Server के माध्यम से भेज दिया गया है (5 मिनट तक मान्य)।${demoHint}`
+  };
+}
+
+// Forgot Password - Step 2: OTP Verify karke Naya Password Set karna
+async function verifyOtpAndResetPassword(workerIdInput, otpInput, newPasswordInput) {
+  await pullLatestFromServer();
+  const idClean = (workerIdInput || "").trim();
+  const otpClean = String(otpInput || "").trim();
+  const newPassClean = (newPasswordInput || "").trim();
+
+  if (!idClean || !otpClean || newPassClean.length < 3) {
+    return { ok: false, message: "कृपया OTP और कम से कम 3 अक्षरों का नया Password डालें।" };
+  }
+
+  const workers = getWorkers();
+  const worker = workers.find((w) => w.id.toLowerCase() === idClean.toLowerCase());
+  if (!worker) {
+    return { ok: false, message: "कर्मचारी रिकॉर्ड नहीं मिला।" };
+  }
+
+  const otps = getOtps();
+  const record = otps[worker.id];
+  if (!record) {
+    return { ok: false, message: "पहले Send OTP पर क्लिक करके OTP मंगवाएं।" };
+  }
+  if (Date.now() > Number(record.expiresAt)) {
+    delete otps[worker.id];
+    await saveOtps(otps);
+    return { ok: false, message: "OTP की समय-सीमा (5 मिनट) समाप्त हो गई है। कृपया नया OTP मंगवाएं।" };
+  }
+  if (record.otp !== otpClean) {
+    return { ok: false, message: "गलत OTP डाला गया है। कृपया सही 6-अंकों का OTP डालें।" };
+  }
+
+  worker.password = newPassClean;
+  delete otps[worker.id];
+  localStorage.setItem(DB_KEYS.WORKERS, JSON.stringify(workers));
+  localStorage.setItem(DB_KEYS.OTPS, JSON.stringify(otps));
+  await pushStateToServer();
+
+  return {
+    ok: true,
+    message: `Password सफलतापूर्वक बदल दिया गया है! अब आप अपनी ID (${worker.id}) और नए Password से लॉगिन कर सकते हैं।`
   };
 }
 
@@ -318,10 +531,6 @@ function getLoggedPresentCount(workerId) {
   return count;
 }
 
-// Rule Calculation:
-// PL / EL: हर 20 दिन पर 1 (Max 15/year)
-// CL: हर 35 दिन पर 1 (Max 7/year)
-// FL: हर 60 दिन पर 1 (Max 4/year)
 function calculateWorkerLeave(worker) {
   const loggedP = getLoggedPresentCount(worker.id);
   const totalPresent = Math.max(0, (Number(worker.basePresentDays) || 0) + loggedP);

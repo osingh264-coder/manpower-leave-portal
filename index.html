@@ -15,31 +15,80 @@
     <div class="user-bar" id="topUserBar"></div>
   </header>
 
-  <!-- LOGIN VIEW -->
+  <!-- LOGIN & FORGOT PASSWORD VIEW -->
   <section id="loginView" class="login-wrap">
     <div class="login-card">
-      <h2 style="margin:0 0 6px;">Portal Login (पोर्टल लॉगिन)</h2>
-      <p class="muted" style="margin:0 0 18px;">
-        अपनी Login ID और Password डालें।
-      </p>
-      <form id="loginForm">
-        <div class="field">
-          <label for="loginId">Login ID (लॉगिन आईडी)</label>
-          <input type="text" id="loginId" placeholder="जैसे: W001 या admin" required />
+      <!-- Normal Login Box -->
+      <div id="loginBox">
+        <h2 style="margin:0 0 6px;">Portal Login (पोर्टल लॉगिन)</h2>
+        <p class="muted" style="margin:0 0 18px;">
+          अपनी Login ID और Password डालें।
+        </p>
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginId">Login ID (लॉगिन आईडी)</label>
+            <input type="text" id="loginId" placeholder="जैसे: W001 या admin" required />
+          </div>
+          <div class="field">
+            <label for="loginPass">Password (पासवर्ड)</label>
+            <input type="password" id="loginPass" placeholder="Password डालें" required />
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+            <button type="button" class="link-btn" onclick="toggleForgotBox(true)">
+              Forgot Password? (पासवर्ड भूल गए?)
+            </button>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+            Login (लॉगिन करें)
+          </button>
+          <div id="loginMsg" class="alert alert-err hidden"></div>
+        </form>
+        <div class="muted" style="margin-top:16px;font-size:12px;">
+          <strong>Demo Login (डेमो लॉगिन):</strong><br/>
+          Admin: <code>admin</code> / Password: <code>password123</code><br/>
+          Worker: <code>W001</code> (Mobile: <code>9876543210</code>) / Password: <code>123</code>
         </div>
-        <div class="field">
-          <label for="loginPass">Password (पासवर्ड)</label>
-          <input type="password" id="loginPass" placeholder="Password डालें" required />
+      </div>
+
+      <!-- Forgot Password via Mobile OTP Box -->
+      <div id="forgotBox" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h2 style="margin:0;font-size:18px;">Reset Password via OTP</h2>
+          <button type="button" class="link-btn" onclick="toggleForgotBox(false)">&larr; Back to Login</button>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
-          Login (लॉगिन करें)
-        </button>
-        <div id="loginMsg" class="alert alert-err hidden"></div>
-      </form>
-      <div class="muted" style="margin-top:16px;font-size:12px;">
-        <strong>Demo Login (डेमो लॉगिन):</strong><br/>
-        Admin: <code>admin</code> / Password: <code>password121</code><br/>
-        Worker: <code>W001</code>, <code>W002</code>, <code>W003</code> / Password: <code>123</code>
+        <p class="muted" style="margin:0 0 14px;">
+          अपनी Login ID और रजिस्टर्ड 10-अंकों का Mobile Number डालें। Server से OTP आपके मोबाइल पर जाएगा।
+        </p>
+
+        <form id="sendOtpForm">
+          <div class="field">
+            <label for="fpWorkerId">Login ID (लॉगिन आईडी)</label>
+            <input type="text" id="fpWorkerId" placeholder="जैसे: W001" required />
+          </div>
+          <div class="field">
+            <label for="fpMobile">Registered Mobile Number (रजिस्टर्ड मोबाइल नंबर)</label>
+            <input type="tel" id="fpMobile" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" required />
+          </div>
+          <button type="submit" class="btn btn-info" style="width:100%;justify-content:center;">
+            Send OTP on Mobile (मोबाइल पर OTP भेजें)
+          </button>
+        </form>
+
+        <div id="otpStepMsg" class="alert hidden"></div>
+
+        <form id="verifyOtpForm" class="otp-box hidden">
+          <div class="field">
+            <label for="fpOtp">Enter 6-Digit OTP (मोबाइल पर आया OTP डालें)</label>
+            <input type="text" id="fpOtp" maxlength="6" placeholder="6-digit OTP" required />
+          </div>
+          <div class="field">
+            <label for="fpNewPass">New Password (नया पासवर्ड)</label>
+            <input type="password" id="fpNewPass" placeholder="नया Password लिखें" required />
+          </div>
+          <button type="submit" class="btn btn-success" style="width:100%;justify-content:center;">
+            Verify OTP &amp; Change Password (पासवर्ड बदलें)
+          </button>
+        </form>
       </div>
     </div>
   </section>
@@ -214,6 +263,40 @@
       </div>
     </div>
 
+    <!-- Worker Self Account Settings (Change Own Login ID, Password & Mobile) -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">My Account Settings (अपनी Login ID, Password और Mobile नंबर बदलें)</h2>
+          <div class="muted">बदलाव करने के बाद अगली बार नई Login ID और नए Password से लॉगिन करें।</div>
+        </div>
+      </div>
+      <form id="selfAccountForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="accCurrPass">Current Password (पुराना पासवर्ड डालें)</label>
+            <input type="password" id="accCurrPass" placeholder="पुराना Password" required />
+          </div>
+          <div class="field">
+            <label for="accNewId">Login ID (नई या वर्तमान ID)</label>
+            <input type="text" id="accNewId" required />
+          </div>
+          <div class="field">
+            <label for="accNewMobile">Mobile Number (10-digit मोबाइल नंबर)</label>
+            <input type="tel" id="accNewMobile" maxlength="10" required />
+          </div>
+          <div class="field">
+            <label for="accNewPass">New Password (नया पासवर्ड)</label>
+            <input type="password" id="accNewPass" placeholder="नया Password लिखें" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">
+          Update My ID &amp; Password (मेरी ID व पासवर्ड सेव करें)
+        </button>
+        <div id="accMsg" class="alert hidden"></div>
+      </form>
+    </div>
+
     <!-- My Leave Applications -->
     <div class="card">
       <h2 class="card-title" style="margin-bottom:12px;">My Leave Applications (मेरे छुट्टी आवेदन)</h2>
@@ -256,20 +339,28 @@
 
   <script src="app.js"></script>
   <script>
-    const sess = getSession();
+    let currentSess = getSession();
     const topUserBar = document.getElementById("topUserBar");
     const loginView = document.getElementById("loginView");
     const workerView = document.getElementById("workerView");
+    let verifiedResetWorkerId = "";
 
-    if (sess && sess.role === "admin") {
+    function toggleForgotBox(showForgot) {
+      document.getElementById("loginBox").classList.toggle("hidden", showForgot);
+      document.getElementById("forgotBox").classList.toggle("hidden", !showForgot);
+      document.getElementById("loginMsg").classList.add("hidden");
+      document.getElementById("otpStepMsg").classList.add("hidden");
+    }
+
+    if (currentSess && currentSess.role === "admin") {
       window.location.href = "admin.html";
     }
 
-    if (sess && sess.role === "worker") {
+    if (currentSess && currentSess.role === "worker") {
       loginView.classList.add("hidden");
       workerView.classList.remove("hidden");
       topUserBar.innerHTML = `
-        <span><strong>${sess.name}</strong> (${sess.userId})</span>
+        <span><strong>${currentSess.name}</strong> (${currentSess.userId})</span>
         <button class="btn btn-ghost btn-sm" onclick="logoutUser()">Logout (लॉगआउट)</button>
       `;
 
@@ -279,8 +370,8 @@
       pDateEl.min = todayStr;
       pDateEl.max = todayStr;
 
-      renderWorkerDashboard(sess.userId);
-      pullLatestFromServer().then(() => renderWorkerDashboard(sess.userId));
+      renderWorkerDashboard(currentSess.userId);
+      pullLatestFromServer().then(() => renderWorkerDashboard(currentSess.userId));
     } else {
       topUserBar.innerHTML = `<span class="muted" style="color:#cbd5e1;">Not Logged In (लॉगिन नहीं है)</span>`;
       pullLatestFromServer();
@@ -305,6 +396,42 @@
       }
     });
 
+    // Forgot Password - Step 1: Send OTP
+    document.getElementById("sendOtpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const wId = document.getElementById("fpWorkerId").value;
+      const mob = document.getElementById("fpMobile").value;
+      const msgEl = document.getElementById("otpStepMsg");
+
+      const res = await requestPasswordResetOtp(wId, mob);
+      msgEl.textContent = res.message;
+      msgEl.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
+
+      if (res.ok) {
+        verifiedResetWorkerId = res.workerId;
+        document.getElementById("verifyOtpForm").classList.remove("hidden");
+      }
+    });
+
+    // Forgot Password - Step 2: Verify OTP & Update Password
+    document.getElementById("verifyOtpForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const otpVal = document.getElementById("fpOtp").value;
+      const newPass = document.getElementById("fpNewPass").value;
+      const msgEl = document.getElementById("otpStepMsg");
+      const targetId = verifiedResetWorkerId || document.getElementById("fpWorkerId").value;
+
+      const res = await verifyOtpAndResetPassword(targetId, otpVal, newPass);
+      msgEl.textContent = res.message;
+      msgEl.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
+
+      if (res.ok) {
+        e.target.reset();
+        document.getElementById("verifyOtpForm").classList.add("hidden");
+        setTimeout(() => toggleForgotBox(false), 1800);
+      }
+    });
+
     function renderWorkerDashboard(workerId) {
       const workers = getWorkers();
       const w = workers.find((x) => x.id === workerId);
@@ -313,8 +440,12 @@
       const s = calculateWorkerLeave(w);
       document.getElementById("wGreeting").textContent = `${w.name} (${w.id})`;
       document.getElementById("wMeta").textContent =
-        `Trade (कार्य): ${w.trade} | Opening Present: ${s.basePresentDays}d + Logged Present: ${s.loggedPresentDays}d`;
+        `Trade (कार्य): ${w.trade} | Mobile: ${w.mobile || "-"} | Opening Present: ${s.basePresentDays}d + Logged Present: ${s.loggedPresentDays}d`;
       document.getElementById("wPresentBadge").textContent = `Total Present (कुल उपस्थित): ${s.totalPresent} Days`;
+
+      // Pre-fill self account settings
+      document.getElementById("accNewId").value = w.id;
+      document.getElementById("accNewMobile").value = w.mobile || "";
 
       document.getElementById("balPL").textContent = s.balance.PL;
       document.getElementById("subPL").textContent =
@@ -347,14 +478,39 @@
       const remark = document.getElementById("pRemark").value;
       const msg = document.getElementById("presentMsg");
 
-      const res = submitWorkerTodayAttendance(sess.userId, pDateEl.value, statusVal, shift, remark);
+      const res = submitWorkerTodayAttendance(currentSess.userId, pDateEl.value, statusVal, shift, remark);
       msg.textContent = res.message;
       msg.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
 
       if (res.ok) {
         document.getElementById("pRemark").value = "";
-        renderWorkerDashboard(sess.userId);
+        renderWorkerDashboard(currentSess.userId);
         await pushStateToServer();
+      }
+    });
+
+    // Worker Self Account Settings Submit
+    document.getElementById("selfAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const currPass = document.getElementById("accCurrPass").value;
+      const newId = document.getElementById("accNewId").value;
+      const newMob = document.getElementById("accNewMobile").value;
+      const newPass = document.getElementById("accNewPass").value;
+      const msg = document.getElementById("accMsg");
+
+      const res = await updateWorkerCredentials(currentSess.userId, currPass, newId, newPass, newMob);
+      msg.textContent = res.message;
+      msg.className = "alert " + (res.ok ? "alert-ok" : "alert-err");
+
+      if (res.ok) {
+        currentSess = res.session;
+        topUserBar.innerHTML = `
+          <span><strong>${currentSess.name}</strong> (${currentSess.userId})</span>
+          <button class="btn btn-ghost btn-sm" onclick="logoutUser()">Logout (लॉगआउट)</button>
+        `;
+        document.getElementById("accCurrPass").value = "";
+        document.getElementById("accNewPass").value = "";
+        renderWorkerDashboard(currentSess.userId);
       }
     });
 
@@ -459,7 +615,7 @@
       e.preventDefault();
       const msg = document.getElementById("leaveMsg");
       const workers = getWorkers();
-      const w = workers.find((x) => x.id === sess.userId);
+      const w = workers.find((x) => x.id === currentSess.userId);
       const s = calculateWorkerLeave(w);
 
       const type = document.getElementById("lType").value;
@@ -518,8 +674,8 @@
       const plans = getPlans();
       plans.push({
         id: "PL" + Date.now(),
-        workerId: sess.userId,
-        workerName: sess.name,
+        workerId: currentSess.userId,
+        workerName: currentSess.name,
         fromDate,
         toDate,
         days: spanDays,
@@ -532,7 +688,7 @@
       e.target.reset();
       msg.textContent = "अनुपलब्धता योजना Server पर सेव हो गई है ताकि Admin काम की योजना बना सकें।";
       msg.className = "alert alert-ok";
-      renderMyPlans(sess.userId);
+      renderMyPlans(currentSess.userId);
     });
   </script>
 </body>

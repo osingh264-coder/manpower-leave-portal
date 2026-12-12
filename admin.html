@@ -25,7 +25,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="tabLeaves">Leave &amp; Job Plans (छुट्टी व प्लान)</button>
-      <button class="tab-btn" data-tab="tabManpower">Register Manpower &amp; IDs (कर्मचारी ID)</button>
+      <button class="tab-btn" data-tab="tabManpower">Register Manpower, Mobile &amp; IDs (कर्मचारी ID)</button>
       <button class="tab-btn" data-tab="tabDateAtt">Date-Wise Present &amp; Shift (दिनांकवार हाजिरी)</button>
       <button class="tab-btn" data-tab="tabMonthly">Monthly Submit (मासिक रिकॉर्ड)</button>
       <button class="tab-btn" data-tab="tabBalances">All Leave Balances (सभी छुट्टी बैलेंस)</button>
@@ -81,10 +81,10 @@
       </div>
     </section>
 
-    <!-- TAB 2: REGISTER MANPOWER & CREATE ID/PASSWORD -->
+    <!-- TAB 2: REGISTER MANPOWER, MOBILE & CREATE ID/PASSWORD -->
     <section id="tabManpower" class="tab-panel hidden">
       <div class="card">
-        <h2 class="card-title" style="margin-bottom:12px;">Register Manpower &amp; Generate Login ID (नया कर्मचारी जोड़ें)</h2>
+        <h2 class="card-title" style="margin-bottom:12px;">Register Manpower, Mobile &amp; Generate Login ID (नया कर्मचारी जोड़ें)</h2>
         <form id="registerWorkerForm">
           <div class="form-grid">
             <div class="field">
@@ -94,6 +94,10 @@
             <div class="field">
               <label for="regPass">Password (पासवर्ड)</label>
               <input type="text" id="regPass" placeholder="जैसे: pass@123" required />
+            </div>
+            <div class="field">
+              <label for="regMobile">Mobile Number (10-digit मोबाइल नंबर)</label>
+              <input type="tel" id="regMobile" maxlength="10" placeholder="9876543210" required />
             </div>
             <div class="field">
               <label for="regName">Full Name (पूरा नाम)</label>
@@ -108,19 +112,44 @@
               <input type="number" id="regBaseDays" min="0" value="0" />
             </div>
           </div>
-          <button type="submit" class="btn btn-primary">+ Create ID &amp; Add Worker (ID बनाएं व जोड़ें)</button>
+          <button type="submit" class="btn btn-primary">+ Create ID &amp; Add Worker (ID व मोबाइल जोड़ें)</button>
           <div id="regMsg" class="alert hidden"></div>
         </form>
       </div>
 
+      <!-- Live OTP Desk (Server se generate hue Password Reset OTP) -->
       <div class="card">
-        <h2 class="card-title" style="margin-bottom:12px;">Registered Manpower (पंजीकृत कर्मचारी व Manual Leave Adjust)</h2>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Active Password Reset OTPs (लाइव Server OTP सूची)</h2>
+            <div class="muted">जब कोई कर्मचारी Forgot Password से OTP मंगवाता है, तो उसका Server OTP यहाँ भी दिखता है।</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="syncAndRefreshOtp()">Refresh OTPs</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Worker ID &amp; Name</th>
+                <th>Registered Mobile</th>
+                <th>6-Digit OTP</th>
+                <th>Generated Time</th>
+              </tr>
+            </thead>
+            <tbody id="activeOtpBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:12px;">Registered Manpower (पंजीकृत कर्मचारी, Mobile व Manual Leave Adjust)</h2>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Login ID</th>
                 <th>Password</th>
+                <th>Mobile (10-digit)</th>
                 <th>Name &amp; Trade (नाम व कार्य)</th>
                 <th>Opening Days</th>
                 <th>Manual Adj (PL / CL / FL)</th>
@@ -290,7 +319,7 @@
 
     function refreshCurrentTab(tabId) {
       if (tabId === "tabLeaves") { renderAdminLeaves(); renderAdminPlans(); }
-      if (tabId === "tabManpower") renderManpowerManage();
+      if (tabId === "tabManpower") { renderManpowerManage(); renderActiveOtps(); }
       if (tabId === "tabDateAtt") renderDateAttendance();
       if (tabId === "tabMonthly") { renderMonthlyPreview(); renderSubmittedMonths(); }
       if (tabId === "tabBalances") renderAllBalances();
@@ -394,9 +423,16 @@
       const msg = document.getElementById("regMsg");
       const id = document.getElementById("regId").value.trim();
       const password = document.getElementById("regPass").value.trim();
+      const mobile = normalizeMobile(document.getElementById("regMobile").value);
       const name = document.getElementById("regName").value.trim();
       const trade = document.getElementById("regTrade").value.trim();
       const basePresentDays = Math.max(0, Number(document.getElementById("regBaseDays").value) || 0);
+
+      if (!/^\d{10}$/.test(mobile)) {
+        msg.textContent = "कृपया सही 10 अंकों का Mobile Number लिखें।";
+        msg.className = "alert alert-err";
+        return;
+      }
 
       const workers = getWorkers();
       if (workers.some((w) => w.id.toLowerCase() === id.toLowerCase()) || id.toLowerCase() === "admin") {
@@ -406,7 +442,7 @@
       }
 
       workers.push({
-        id, password, name, trade,
+        id, password, mobile, name, trade,
         basePresentDays,
         adjPL: 0, adjCL: 0, adjFL: 0,
         usedPL: 0, usedCL: 0, usedFL: 0
@@ -414,10 +450,35 @@
       await saveWorkers(workers);
       e.target.reset();
       document.getElementById("regBaseDays").value = "0";
-      msg.textContent = `Manpower registered & synced (कर्मचारी जुड़ा)! ID: ${id} | Password: ${password}`;
+      msg.textContent = `Manpower registered & synced! ID: ${id} | Password: ${password} | Mobile: ${mobile}`;
       msg.className = "alert alert-ok";
       renderManpowerManage();
     });
+
+    async function syncAndRefreshOtp() {
+      await pullLatestFromServer();
+      renderActiveOtps();
+    }
+
+    function renderActiveOtps() {
+      const otps = getOtps();
+      const keys = Object.keys(otps);
+      const tbody = document.getElementById("activeOtpBody");
+      const validList = keys.map((k) => otps[k]).filter((item) => item && Date.now() <= Number(item.expiresAt));
+
+      if (!validList.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center;">अभी कोई Active OTP नहीं है।</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = validList.map((o) => `
+        <tr>
+          <td><strong>${o.workerId}</strong> - ${o.workerName || ""}</td>
+          <td>${o.mobile}</td>
+          <td><span class="badge b-Leave" style="font-size:13px;">${o.otp}</span></td>
+          <td>${o.createdAt || "-"}</td>
+        </tr>
+      `).join("");
+    }
 
     function renderManpowerManage() {
       const workers = getWorkers();
@@ -425,13 +486,14 @@
       tbody.innerHTML = workers.map((w, i) => `
         <tr>
           <td><strong>${w.id}</strong></td>
-          <td><input type="text" id="pw_${i}" value="${w.password}" style="width:100px;" /></td>
+          <td><input type="text" id="pw_${i}" value="${w.password}" style="width:95px;" /></td>
+          <td><input type="tel" id="mob_${i}" value="${w.mobile || ""}" maxlength="10" placeholder="10-digit" style="width:115px;" /></td>
           <td><strong>${w.name}</strong><br><span class="muted">${w.trade}</span></td>
-          <td><input type="number" id="bd_${i}" value="${w.basePresentDays || 0}" min="0" style="width:75px;" /></td>
+          <td><input type="number" id="bd_${i}" value="${w.basePresentDays || 0}" min="0" style="width:70px;" /></td>
           <td>
-            PL <input type="number" id="adjpl_${i}" value="${w.adjPL || 0}" step="0.5" style="width:65px;" />
-            CL <input type="number" id="adjcl_${i}" value="${w.adjCL || 0}" step="0.5" style="width:65px;" />
-            FL <input type="number" id="adjfl_${i}" value="${w.adjFL || 0}" step="0.5" style="width:65px;" />
+            PL <input type="number" id="adjpl_${i}" value="${w.adjPL || 0}" step="0.5" style="width:60px;" />
+            CL <input type="number" id="adjcl_${i}" value="${w.adjCL || 0}" step="0.5" style="width:60px;" />
+            FL <input type="number" id="adjfl_${i}" value="${w.adjFL || 0}" step="0.5" style="width:60px;" />
           </td>
           <td><button class="btn btn-primary btn-sm" onclick="saveWorkerRow(${i})">Save</button></td>
         </tr>
@@ -440,7 +502,13 @@
 
     async function saveWorkerRow(i) {
       const workers = getWorkers();
+      const mobVal = normalizeMobile(document.getElementById(`mob_${i}`).value);
+      if (mobVal && !/^\d{10}$/.test(mobVal)) {
+        alert("कृपया सही 10 अंकों का Mobile Number लिखें।");
+        return;
+      }
       workers[i].password = document.getElementById(`pw_${i}`).value.trim() || workers[i].password;
+      workers[i].mobile = mobVal;
       workers[i].basePresentDays = Math.max(0, Number(document.getElementById(`bd_${i}`).value) || 0);
       workers[i].adjPL = Number(document.getElementById(`adjpl_${i}`).value) || 0;
       workers[i].adjCL = Number(document.getElementById(`adjcl_${i}`).value) || 0;
@@ -643,7 +711,7 @@
         const s = calculateWorkerLeave(w);
         return `
           <tr>
-            <td><strong>${w.id}</strong> - ${w.name}<br><span class="muted">${w.trade}</span></td>
+            <td><strong>${w.id}</strong> - ${w.name}<br><span class="muted">${w.trade} | Mob: ${w.mobile || "-"}</span></td>
             <td><strong>${s.totalPresent} Days</strong></td>
             <td>PL: ${s.earned.PL} | CL: ${s.earned.CL} | FL: ${s.earned.FL}</td>
             <td>PL: ${s.adj.PL} | CL: ${s.adj.CL} | FL: ${s.adj.FL}</td>
