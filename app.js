@@ -3,8 +3,6 @@
 // =========================================================
 
 const SERVER_CONFIG = {
-  // Firebase Realtime Database REST endpoint (/state.json)
-  // Agar aapka database kisi regional domain (jaise asia-southeast1) par hai to wahi exact URL yahan rakhein
   API_URL: "https://manpower-leave-app-default-rtdb.asia-southeast1.firebasedatabase.app/state.json",
   ENABLED: true
 };
@@ -22,7 +20,7 @@ const DB_KEYS = {
 const NATIONAL_HOLIDAYS_MD = ["01-26", "05-01", "08-15", "10-02"];
 
 const DEFAULT_ADMIN = {
-  userId: "OmPr111",
+  userId: "OmPr1",
   password: "Pwrd@009",
   name: "Site Admin (एडमिन)"
 };
