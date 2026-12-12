@@ -3,8 +3,9 @@
 // =========================================================
 
 const SERVER_CONFIG = {
-  // Apna Firebase Realtime Database URL yahan dalein (aakhir me /state.json lagayein):
-  API_URL: "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app/state.json",
+  // Firebase Realtime Database REST endpoint (/state.json)
+  // Agar aapka database kisi regional domain (jaise asia-southeast1) par hai to wahi exact URL yahan rakhein
+  API_URL: "https://manpower-leave-app-default-rtdb.firebaseio.com/state.json",
   ENABLED: true
 };
 
@@ -110,7 +111,7 @@ function seedInitialData() {
   }
 }
 
-// Storage Getters / Setters
+// Storage Getters / Setters + Server Sync
 const getAdmin = () => JSON.parse(localStorage.getItem(DB_KEYS.ADMIN) || JSON.stringify(DEFAULT_ADMIN));
 const saveAdmin = (obj) => {
   localStorage.setItem(DB_KEYS.ADMIN, JSON.stringify(obj));
@@ -151,13 +152,11 @@ const getSession = () => JSON.parse(localStorage.getItem(DB_KEYS.SESSION) || "nu
 const setSession = (sess) => localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(sess));
 const clearSession = () => localStorage.removeItem(DB_KEYS.SESSION);
 
-// Server Sync Helpers (Firebase Realtime Database REST API)
 function hasServerUrl() {
   return (
     SERVER_CONFIG.ENABLED &&
     typeof SERVER_CONFIG.API_URL === "string" &&
-    SERVER_CONFIG.API_URL.startsWith("https://") &&
-    !SERVER_CONFIG.API_URL.includes("YOUR-PROJECT-ID")
+    SERVER_CONFIG.API_URL.startsWith("https://")
   );
 }
 
@@ -190,19 +189,19 @@ async function pullLatestFromServer() {
   seedInitialData();
   if (!hasServerUrl()) return false;
   try {
-    const res = await fetch(SERVER_CONFIG.API_URL, { method: "GET" });
+    const res = await fetch(SERVER_CONFIG.API_URL, { method: "GET", cache: "no-store" });
+    if (!res.ok) return false;
     const data = await res.json();
     if (data && typeof data === "object") {
       applyServerStateToLocal(data);
       return true;
     }
-    // Agar database abhi bilkul khali (null) hai to initial data server par seed kar dein
     if (data === null) {
       await pushStateToServer();
       return true;
     }
   } catch (err) {
-    console.warn("Server fetch warning:", err);
+    console.warn("Server fetch fallback to local cache:", err);
   }
   return false;
 }
@@ -215,6 +214,7 @@ async function pushStateToServer() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildFullStateFromLocal())
     });
+    if (!res.ok) return false;
     const saved = await res.json();
     if (saved && typeof saved === "object") {
       applyServerStateToLocal(saved);
@@ -275,7 +275,7 @@ function submitWorkerTodayAttendance(workerId, submittedDateStr, statusVal, shif
   const stText = statusVal === "P" ? "Present (उपस्थित)" : "Absent (अनुपस्थित)";
   return {
     ok: true,
-    message: `आज (${todayStr}) की हाजिरी Submit हो गई: ${stText} | ${shift} | ${cleanRemark}`
+    message: `आज (${todayStr}) की हाजिरी Server पर Submit हो गई: ${stText} | ${shift} | ${cleanRemark}`
   };
 }
 

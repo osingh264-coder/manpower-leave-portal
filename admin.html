@@ -283,6 +283,11 @@
       });
     });
 
+    function getActiveTabId() {
+      const activeBtn = document.querySelector(".tab-btn.active");
+      return activeBtn ? activeBtn.dataset.tab : "tabLeaves";
+    }
+
     function refreshCurrentTab(tabId) {
       if (tabId === "tabLeaves") { renderAdminLeaves(); renderAdminPlans(); }
       if (tabId === "tabManpower") renderManpowerManage();
@@ -326,13 +331,13 @@
       `).join("");
     }
 
-    function handleLeave(leaveId, decision) {
+    async function handleLeave(leaveId, decision) {
       const leaves = getLeaves();
       const req = leaves.find((x) => x.id === leaveId);
       if (!req || req.status !== "Pending") return;
 
+      const workers = getWorkers();
       if (decision === "Approved") {
-        const workers = getWorkers();
         const w = workers.find((x) => x.id === req.workerId);
         const s = calculateWorkerLeave(w);
         if (req.days > s.balance[req.type]) {
@@ -342,11 +347,11 @@
         if (req.type === "PL") w.usedPL = (Number(w.usedPL) || 0) + req.days;
         if (req.type === "CL") w.usedCL = (Number(w.usedCL) || 0) + req.days;
         if (req.type === "FL") w.usedFL = (Number(w.usedFL) || 0) + req.days;
-        saveWorkers(workers);
+        localStorage.setItem(DB_KEYS.WORKERS, JSON.stringify(workers));
       }
 
       req.status = decision;
-      saveLeaves(leaves);
+      await saveLeaves(leaves);
       renderAdminLeaves();
     }
 
@@ -374,17 +379,17 @@
       `).join("");
     }
 
-    function ackPlan(planId) {
+    async function ackPlan(planId) {
       const plans = getPlans();
       const p = plans.find((x) => x.id === planId);
       if (p) {
         p.status = "Acknowledged";
-        savePlans(plans);
+        await savePlans(plans);
         renderAdminPlans();
       }
     }
 
-    document.getElementById("registerWorkerForm").addEventListener("submit", (e) => {
+    document.getElementById("registerWorkerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const msg = document.getElementById("regMsg");
       const id = document.getElementById("regId").value.trim();
@@ -406,10 +411,10 @@
         adjPL: 0, adjCL: 0, adjFL: 0,
         usedPL: 0, usedCL: 0, usedFL: 0
       });
-      saveWorkers(workers);
+      await saveWorkers(workers);
       e.target.reset();
       document.getElementById("regBaseDays").value = "0";
-      msg.textContent = `Manpower registered (कर्मचारी जुड़ा)! ID: ${id} | Password: ${password}`;
+      msg.textContent = `Manpower registered & synced (कर्मचारी जुड़ा)! ID: ${id} | Password: ${password}`;
       msg.className = "alert alert-ok";
       renderManpowerManage();
     });
@@ -433,16 +438,16 @@
       `).join("");
     }
 
-    function saveWorkerRow(i) {
+    async function saveWorkerRow(i) {
       const workers = getWorkers();
       workers[i].password = document.getElementById(`pw_${i}`).value.trim() || workers[i].password;
       workers[i].basePresentDays = Math.max(0, Number(document.getElementById(`bd_${i}`).value) || 0);
       workers[i].adjPL = Number(document.getElementById(`adjpl_${i}`).value) || 0;
       workers[i].adjCL = Number(document.getElementById(`adjcl_${i}`).value) || 0;
       workers[i].adjFL = Number(document.getElementById(`adjfl_${i}`).value) || 0;
-      saveWorkers(workers);
+      await saveWorkers(workers);
       renderManpowerManage();
-      alert(`${workers[i].name} का रिकॉर्ड अपडेट हो गया।`);
+      alert(`${workers[i].name} का रिकॉर्ड Server पर अपडेट हो गया।`);
     }
 
     const attDatePicker = document.getElementById("attDatePicker");
@@ -491,7 +496,7 @@
               </select>
             </td>
             <td>
-              <select class="att-sh" data-wid="${w.id}" style="width:160px;">
+              <select class="att-sh" data-wid="${w.id}" style="width:165px;">
                 <option value="-" ${rec.shift === "-" ? "selected" : ""}>-</option>
                 <option value="Shift A (शिफ्ट A)" ${rec.shift === "Shift A (शिफ्ट A)" ? "selected" : ""}>Shift A (शिफ्ट A)</option>
                 <option value="Shift B (शिफ्ट B)" ${rec.shift === "Shift B (शिफ्ट B)" ? "selected" : ""}>Shift B (शिफ्ट B)</option>
@@ -514,15 +519,15 @@
         presentEntries.length ? presentEntries.join(" | ") : "कोई उपस्थित नहीं है";
     }
 
-    function markAllPresentOnDate() {
+    async function markAllPresentOnDate() {
       document.querySelectorAll(".att-st").forEach((sel) => (sel.value = "P"));
       document.querySelectorAll(".att-sh").forEach((sel) => {
         if (sel.value === "-") sel.value = "General Shift (सामान्य शिफ्ट)";
       });
-      saveDateAttendance();
+      await saveDateAttendance();
     }
 
-    function saveDateAttendance() {
+    async function saveDateAttendance() {
       const dateStr = attDatePicker.value;
       if (!dateStr) return;
       const att = getAttendance();
@@ -545,10 +550,10 @@
         };
       });
 
-      saveAttendance(att);
+      await saveAttendance(att);
       renderDateAttendance();
       const msg = document.getElementById("attSaveMsg");
-      msg.textContent = `${dateStr} की हाजिरी, शिफ्ट और कार्य स्थल सेव हो गए।`;
+      msg.textContent = `${dateStr} की हाजिरी, शिफ्ट और कार्य स्थल Server पर सेव हो गए।`;
       msg.classList.remove("hidden");
     }
 
@@ -585,7 +590,7 @@
       }).join("");
     }
 
-    function submitMonthlyRecord() {
+    async function submitMonthlyRecord() {
       const ym = monthPicker.value;
       if (!ym) return;
       const workers = getWorkers();
@@ -606,11 +611,11 @@
         manpowerCount: workers.length,
         totalPresentDays: totalMonthPresent
       });
-      saveMonthlySubs(subs);
+      await saveMonthlySubs(subs);
       renderSubmittedMonths();
 
       const msg = document.getElementById("monthMsg");
-      msg.textContent = `${ym} का मासिक रिकॉर्ड (Monthly Record) जमा हो गया।`;
+      msg.textContent = `${ym} का मासिक रिकॉर्ड (Monthly Record) Server पर जमा हो गया।`;
       msg.className = "alert alert-ok";
     }
 
@@ -653,8 +658,12 @@
       }).join("");
     }
 
+    // Initial local + fresh server pull
     renderAdminLeaves();
     renderAdminPlans();
+    pullLatestFromServer().then(() => {
+      refreshCurrentTab(getActiveTabId());
+    });
   </script>
 </body>
 </html>

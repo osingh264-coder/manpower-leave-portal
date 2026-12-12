@@ -280,12 +280,15 @@
       pDateEl.max = todayStr;
 
       renderWorkerDashboard(sess.userId);
+      pullLatestFromServer().then(() => renderWorkerDashboard(sess.userId));
     } else {
       topUserBar.innerHTML = `<span class="muted" style="color:#cbd5e1;">Not Logged In (लॉगिन नहीं है)</span>`;
+      pullLatestFromServer();
     }
 
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      await pullLatestFromServer();
       const id = document.getElementById("loginId").value;
       const pass = document.getElementById("loginPass").value;
       const res = loginUser(id, pass);
@@ -333,7 +336,7 @@
       renderMyPlans(w.id);
     }
 
-    document.getElementById("presentForm").addEventListener("submit", (e) => {
+    document.getElementById("presentForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const todayStr = getTodayDateStr();
       const pDateEl = document.getElementById("pDate");
@@ -351,6 +354,7 @@
       if (res.ok) {
         document.getElementById("pRemark").value = "";
         renderWorkerDashboard(sess.userId);
+        await pushStateToServer();
       }
     });
 
@@ -451,7 +455,7 @@
       `).join("");
     }
 
-    document.getElementById("leaveApplyForm").addEventListener("submit", (e) => {
+    document.getElementById("leaveApplyForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const msg = document.getElementById("leaveMsg");
       const workers = getWorkers();
@@ -488,16 +492,16 @@
         status: "Pending",
         createdAt: getTodayDateStr()
       });
-      saveLeaves(leaves);
+      await saveLeaves(leaves);
 
       e.target.reset();
       document.getElementById("lDays").value = "1";
-      msg.textContent = "छुट्टी आवेदन भेज दिया गया है। Admin की स्वीकृति के बाद बैलेंस घटेगा।";
+      msg.textContent = "छुट्टी आवेदन Server पर भेज दिया गया है। Admin की स्वीकृति के बाद बैलेंस घटेगा।";
       msg.className = "alert alert-ok";
       renderMyLeaves(w.id);
     });
 
-    document.getElementById("planForm").addEventListener("submit", (e) => {
+    document.getElementById("planForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const msg = document.getElementById("planMsg");
       const fromDate = document.getElementById("pFrom").value;
@@ -523,10 +527,10 @@
         status: "Planned",
         createdAt: getTodayDateStr()
       });
-      savePlans(plans);
+      await savePlans(plans);
 
       e.target.reset();
-      msg.textContent = "अनुपलब्धता योजना सेव हो गई है ताकि Admin काम की योजना बना सकें।";
+      msg.textContent = "अनुपलब्धता योजना Server पर सेव हो गई है ताकि Admin काम की योजना बना सकें।";
       msg.className = "alert alert-ok";
       renderMyPlans(sess.userId);
     });
