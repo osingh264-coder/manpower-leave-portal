@@ -22,8 +22,8 @@ const DB_KEYS = {
 const NATIONAL_HOLIDAYS_MD = ["01-26", "05-01", "08-15", "10-02"];
 
 const DEFAULT_ADMIN = {
-  userId: "admin",
-  password: "password009",
+  userId: "OmPr111",
+  password: "Pwrd@009",
   name: "Site Admin (एडमिन)"
 };
 
