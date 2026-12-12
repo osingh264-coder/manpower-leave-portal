@@ -23,7 +23,7 @@ const NATIONAL_HOLIDAYS_MD = ["01-26", "05-01", "08-15", "10-02"];
 
 const DEFAULT_ADMIN = {
   userId: "admin",
-  password: "password123",
+  password: "password009",
   name: "Site Admin (एडमिन)"
 };
 
